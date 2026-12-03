@@ -6,13 +6,19 @@ APTVserver 是 APTVMAN（iPhone / Apple TV 播放器）的家庭媒体服务器�
 换台设备也能接着看；手机可以直接批准电视登录。**不装也能用 APTVMAN**，App 可以直接连 SMB / WebDAV，
 APTVserver 只是可选的增强。
 
-当前版本：**1.4.0**　·　免费使用　·　不收集任何数据
+当前版本：**1.5.0**　·　免费使用　·　不收集任何数据
 
 ## 你需要
 
 - 一台能运行 Docker 的 NAS：飞牛 fnOS、群晖（DSM 7.2+ Container Manager）、绿联、威联通、Unraid 等，x86 或 ARM 都可以；
 - 1 GB 可用内存；
 - 一个放影片的文件夹，以及一个空的「服务数据」文件夹（不要放在影片文件夹里面）。
+
+## 在 iPhone 上使用 MoviePilot
+
+先在 APTVserver 管理台关联并启用 MoviePilot。使用支持自动连接的 APTVMAN iOS 版本，以管理员账号完成 Server 配对后，打开手机的「资源 → MoviePilot」即可使用。已经配对的管理员手机升级 App 后也能使用。手动配置过 MoviePilot 的手机优先使用已保存的连接。
+
+管理员手机可以管理订阅、下载和站点。给家庭成员观看影片时，请使用普通观影账号。管理台移除设备后，该设备通过 Server 访问 MoviePilot 的授权也会失效。
 
 ## 安装（约 5 分钟）
 
