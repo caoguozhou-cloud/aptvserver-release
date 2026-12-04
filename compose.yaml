@@ -1,34 +1,19 @@
-# ============================================================================
-# APTVserver 1.5.1 —— 部署文件（带说明，照着改就行）
-# ============================================================================
-#
-# 【你只需要改 3 处，文件里都标了「← 改」】
-#   ① 影片文件夹的路径（放电影、剧集、音乐的那个文件夹）
-#   ② 服务数据文件夹的路径（账号、观看记录、封面都存在这里）
-#   ③ 想让它整理文件时，把影片文件夹的 read_only 改成 false（不想让它动文件就别改）
-# 其余保持原样即可。
-#
-# 【开始之前】先在 NAS 的文件管理里，用你自己的账号新建一个空文件夹当「服务数据文件夹」，
-#   比如 docker/aptvserver。不要放进影片文件夹里面，也不要用系统账号创建。
-#
-# 【路径怎么写】写 NAS 上的真实路径：
-#   飞牛 fnOS ：/vol1/1000/影视           （文件管理里右键「详细信息」可查看）
-#   群晖 DSM  ：/volume1/video            （文件管理 File Station 里右键「属性」可查看）
-#   其他      ：宿主机上的绝对路径，例如 /mnt/data/movies
-#
-# 【升级】只改下面两处 image: 末尾的版本号，然后重新部署（飞牛点「重建」，群晖点「构建」）。
-#   账号、观看记录、封面都在服务数据文件夹里，升级不会丢。我们只发固定版本号，不发 latest，
-#   所以不会在你没注意时被自动升级。详细说明见 README.md。
+# APTVserver 1.6.6 — 在下面填写 NAS 上的真实路径和对外端口。
+# 建议先用自己的 NAS 账号新建服务数据文件夹，例如 docker/aptvserver。
+# 改路径和端口时保留双引号，路径有中文或空格可照填。
+# 所有服务复用同一个镜像。当前地址拉不动时，替换 x-aptv-image 的地址即可。
+# 备用镜像：ghcr.io/caoguozhou-cloud/aptvserver:1.6.6
+x-aptv-image: &aptv-image "crpi-407udjr05uywd17r.cn-hangzhou.personal.cr.aliyuncs.com/aptvman/aptvserver:1.6.6"
+x-aptv-media: &aptv-media "/vol1/1000/影视"
+x-aptv-data: &aptv-data "/vol1/1000/docker/aptvserver"
+x-aptv-port: &aptv-port "8098"
 
 services:
   # ---------------------------------------------------------------------------
   # 主服务：管理台、媒体库、预览、给 iPhone / Apple TV 提供内容
   # ---------------------------------------------------------------------------
   aptvserver:
-    # 镜像地址。国内用这一行；在国外，或者阿里云拉不动时，
-    # 把这一行注释掉，换成下面 ghcr.io 那一行（两个地址里是同一份镜像）。
-    image: crpi-407udjr05uywd17r.cn-hangzhou.personal.cr.aliyuncs.com/aptvman/aptvserver:1.5.1
-    # image: ghcr.io/caoguozhou-cloud/aptvserver:1.5.1
+    image: *aptv-image
 
     # 崩溃或 NAS 重启后自动拉起；你手动停止的不会被自动拉起。
     restart: unless-stopped
@@ -36,10 +21,9 @@ services:
     init: true
 
     ports:
-      # 左边是 NAS 对外的端口，右边是容器里的端口（不要改右边）。
-      # 打开 http://NAS的IP:8098/admin 进入管理台。
-      # 8098 被别的软件占用时，只改左边，比如 "18098:8098"，访问地址也换成对应端口。
-      - "8098:8098"
+      - target: 8098
+        published: *aptv-port
+        protocol: tcp
 
     environment:
       # 容器里的数据位置和媒体位置，对应下面两个挂载的右边。保持原样。
@@ -48,7 +32,7 @@ services:
       # 想关闭预览自动生成？不需要改这里，在管理台「预览」页顶部有开关。
 
     volumes:
-      # ← 改 ①：放电影 / 剧集 / 音乐的文件夹。
+      # 放电影、剧集和音乐的文件夹。
       #   source 写 NAS 上的真实路径；target 是容器里的位置，不要改。
       #   read_only: true  表示只读：APTVserver 只读取，绝不会改动你的影片（最安全，默认）。
       #   read_only: false 表示可写：要使用「自动整理」「整理到新位置」「文件管理」，
@@ -56,21 +40,23 @@ services:
       #   create_host_path: false 表示路径不存在时报错，而不是自动新建一个空文件夹，
       #                    这样路径写错了你马上能发现。保持原样。
       - type: bind
-        source: /vol1/1000/影视
+        source: *aptv-media
         target: /media
         read_only: true
         bind:
           create_host_path: false
 
-      # ← 改 ②：服务数据文件夹（账号、数据库、封面、预览、自动备份都在这里）。
+      # 服务数据文件夹（账号、数据库、封面、预览、自动备份都在这里）。
       #   必须在影片文件夹之外，必须是你自己的账号创建的文件夹。
       #   这个文件夹不要删除，删了账号和观看记录就没了。
       - type: bind
-        source: /vol1/1000/docker/aptvserver
+        source: *aptv-data
         target: /data
         bind:
           create_host_path: false
 
+      - discovery-status:/run/aptv-discovery-status:ro
+      - remote-status:/run/aptv-remote-status:ro
     # ---- 下面是安全设置，一般不用动 ----
     # 容器自己的系统文件设为只读，程序被攻破也改不了系统。
     read_only: true
@@ -109,9 +95,7 @@ services:
   # 它必须用 host 网络，所以不需要映射端口，也不会占用任何新端口。
   # ---------------------------------------------------------------------------
   aptvserver-discovery:
-    # 镜像地址和版本号必须和上面的主服务一致，升级时两处一起改。
-    image: crpi-407udjr05uywd17r.cn-hangzhou.personal.cr.aliyuncs.com/aptvman/aptvserver:1.5.1
-    # image: ghcr.io/caoguozhou-cloud/aptvserver:1.5.1
+    image: *aptv-image
     restart: unless-stopped
     init: true
     # host 网络：直接用 NAS 的网络，才能在局域网里广播自己。
@@ -122,10 +106,10 @@ services:
     depends_on:
       - aptvserver
     environment:
-      # 广播的地址和端口。端口要和上面主服务对外的端口（ports 左边）一致；
-      # 如果你把 8098 改成了别的，这里也要改成一样的数字。
       APTV_DISCOVERY_BIND: 0.0.0.0
-      APTV_DISCOVERY_PORT: "8098"
+      APTV_DISCOVERY_PORT: *aptv-port
+    volumes:
+      - discovery-status:/run/aptv-discovery-status
     # 同样的安全设置，权限更小。
     read_only: true
     cap_drop:
@@ -137,3 +121,56 @@ services:
       - no-new-privileges:true
     mem_limit: 80m
     pids_limit: 32
+
+  # ---------------------------------------------------------------------------
+  # 远程访问：出门在外时，iPhone 通过点对点加密连接回到家里看片。
+  # 默认不工作：在管理台打开「远程访问」之后才会启用；只有在家里连过这台服务器的 iPhone 能连。
+  # 两边都有 IPv6 时通常能直接连通；连不通时经公共中继转发（内容加密，中继看不到）。
+  # 不想要可以整段删掉，其他功能不受影响。它必须用 host 网络，不需要映射端口。
+  # ---------------------------------------------------------------------------
+  aptvserver-remote:
+    image: *aptv-image
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    command: ["aptv-remote-tunnel"]
+    depends_on:
+      - aptvserver
+    environment:
+      APTV_DATA_DIR: /data
+      APTV_REMOTE_PORT: *aptv-port
+      # 出门在外的加密 TCP 直连端口：留空用 8099（被占用时自动顺延），填数字固定，0 关闭；路由器支持 UPnP 时会自动开端口。
+      APTV_REMOTE_TCP_PORT: "${APTV_REMOTE_TCP_PORT:-}"
+      # 路由器手动转发时填「外网主机:端口」，可用 DDNS 域名，逗号分隔。
+      APTV_REMOTE_TCP_PUBLIC: "${APTV_REMOTE_TCP_PUBLIC:-}"
+    volumes:
+      # 与主服务共用数据目录。这里只读，用于读取远程连接密钥。
+      - type: bind
+        source: *aptv-data
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false
+      - remote-status:/run/aptv-remote-status
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    cap_add:            # 仅用于启动时切换到数据文件夹主人的身份，切换后不保留
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+
+volumes:
+  # 状态心跳保存在内存，避免持续唤醒 NAS 硬盘。
+  discovery-status: &component-status
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=64k,mode=0777"
+  remote-status: *component-status

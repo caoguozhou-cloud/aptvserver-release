@@ -1,0 +1,73 @@
+# APTVserver 1.6.6 — 在下面填写 NAS 上的真实路径和对外端口。
+# 建议先用自己的 NAS 账号新建服务数据文件夹，例如 docker/aptvserver。
+# 改路径和端口时保留双引号，路径有中文或空格可照填。
+# 所有服务复用同一个镜像。当前地址拉不动时，替换 x-aptv-image 的地址即可。
+# 备用镜像：ghcr.io/caoguozhou-cloud/aptvserver:1.6.6
+x-aptv-image: &aptv-image "crpi-407udjr05uywd17r.cn-hangzhou.personal.cr.aliyuncs.com/aptvman/aptvserver:1.6.6"
+x-aptv-data: &aptv-data "/vol1/1000/docker/aptvserver"
+x-aptv-port: &aptv-port "8098"
+
+
+services:
+  aptvserver:
+    image: *aptv-image
+    volumes:
+      - discovery-status:/run/aptv-discovery-status:ro
+      - remote-status:/run/aptv-remote-status:ro
+  aptvserver-discovery:
+    image: *aptv-image
+    volumes:
+      - discovery-status:/run/aptv-discovery-status
+
+  # ---------------------------------------------------------------------------
+  # 远程访问：出门在外时，iPhone 通过点对点加密连接回到家里看片。
+  # 默认不工作：在管理台打开「远程访问」之后才会启用；只有在家里连过这台服务器的 iPhone 能连。
+  # 两边都有 IPv6 时通常能直接连通；连不通时经公共中继转发（内容加密，中继看不到）。
+  # 不想要可以整段删掉，其他功能不受影响。它必须用 host 网络，不需要映射端口。
+  # ---------------------------------------------------------------------------
+  aptvserver-remote:
+    image: *aptv-image
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    command: ["aptv-remote-tunnel"]
+    depends_on:
+      - aptvserver
+    environment:
+      APTV_DATA_DIR: /data
+      APTV_REMOTE_PORT: *aptv-port
+      # 出门在外的加密 TCP 直连端口：留空用 8099（被占用时自动顺延），填数字固定，0 关闭；路由器支持 UPnP 时会自动开端口。
+      APTV_REMOTE_TCP_PORT: "${APTV_REMOTE_TCP_PORT:-}"
+      # 路由器手动转发时填「外网主机:端口」，可用 DDNS 域名，逗号分隔。
+      APTV_REMOTE_TCP_PUBLIC: "${APTV_REMOTE_TCP_PUBLIC:-}"
+    volumes:
+      # 与主服务共用数据目录。这里只读，用于读取远程连接密钥。
+      - type: bind
+        source: *aptv-data
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false
+      - remote-status:/run/aptv-remote-status
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    cap_add:            # 仅用于启动时切换到数据文件夹主人的身份，切换后不保留
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+
+volumes:
+  # 状态心跳保存在内存，避免持续唤醒 NAS 硬盘。
+  discovery-status: &component-status
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=64k,mode=0777"
+  remote-status: *component-status
