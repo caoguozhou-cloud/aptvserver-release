@@ -9,6 +9,8 @@ APTVserver 镜像包含下列第三方软件，它们各自按原许可分发。
 | Python | 3.12（官方 `python:3.12-slim-bookworm` 镜像，按摘要固定） | PSF-2.0 | 镜像内 Python 自带 | <https://www.python.org/downloads/source/> |
 | Debian bookworm 基础系统 | 随基础镜像 | 各包不同，见 `/usr/share/doc/*/copyright` | `/usr/share/doc/` | <https://sources.debian.org/> |
 | Python 依赖（FastAPI、uvicorn、Pillow、cryptography、zeroconf 等） | 见 `/licenses/python-packages.txt` | MIT / BSD / Apache-2.0 / ISC / MPL-2.0 / LGPL-2.1（zeroconf）等 | `/licenses/python/<包名>/` | PyPI 上对应版本的源码包 |
+| danmu_api（内置弹幕） | 提交 `74bb105b`（见 `Dockerfile`），源码未改动，以独立 Node 进程运行 | AGPL-3.0 | `/licenses/danmu_api-LICENSE` | <https://github.com/huangxd-/danmu_api/tree/74bb105bdefd9a36693ee5e6776dbefdae59d5ed>，源码同时在镜像 `/opt/aptv-danmaku/` |
+| Node.js | 22（官方 `node:22-bookworm-slim` 镜像，按摘要固定） | MIT 等 | `/licenses/node-LICENSE` | <https://nodejs.org/dist/> |
 | QR Code generator（Project Nayuki） | 1.8.0，已内嵌于 `aptvserver/vendor/qrcodegen.py` | MIT | 文件头 | <https://github.com/nayuki/QR-Code-generator> |
 
 ## GPL 组件说明

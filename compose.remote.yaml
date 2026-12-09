@@ -1,9 +1,9 @@
-# APTVserver 1.7.0 — 在下面填写 NAS 上的真实路径和对外端口。
+# APTVserver 1.8.0 — 在下面填写 NAS 上的真实路径和对外端口。
 # 建议先用自己的 NAS 账号新建服务数据文件夹，例如 docker/aptvserver。
 # 改路径和端口时保留双引号，路径有中文或空格可照填。
 # 所有服务复用同一个镜像。当前地址拉不动时，替换 x-aptv-image 的地址即可。
-# 备用镜像：ghcr.io/caoguozhou-cloud/aptvserver:1.7.0
-x-aptv-image: &aptv-image "crpi-407udjr05uywd17r.cn-hangzhou.personal.cr.aliyuncs.com/aptvman/aptvserver:1.7.0"
+# 备用镜像：ghcr.io/caoguozhou-cloud/aptvserver:1.8.0
+x-aptv-image: &aptv-image "crpi-407udjr05uywd17r.cn-hangzhou.personal.cr.aliyuncs.com/aptvman/aptvserver:1.8.0"
 x-aptv-data: &aptv-data "/vol1/1000/docker/aptvserver"
 x-aptv-port: &aptv-port "8098"
 
