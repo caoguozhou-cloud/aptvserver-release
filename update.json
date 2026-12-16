@@ -1,7 +1,7 @@
 {
   "format": 1,
   "mode": "image-only",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "minimum_version": "1.9.0",
-  "digest": "sha256:251f319d13fc877a4920a2f874c6fa07854c15f59bde7e6f241c9fa229a1b858"
+  "digest": "sha256:8167f4d908ffd486bb40958b44358da4796e10bd966ce6e2682894a76b085671"
 }
