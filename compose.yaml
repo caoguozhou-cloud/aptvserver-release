@@ -1,9 +1,9 @@
-# APTVserver 1.13.0 — 在下面填写 NAS 上的真实路径和对外端口。
+# APTVserver 1.15.5 — 在下面填写 NAS 上的真实路径和对外端口。
 # 建议先用自己的 NAS 账号新建服务数据文件夹，例如 docker/aptvserver。
 # 改路径和端口时保留双引号，路径有中文或空格可照填。
 # 所有服务复用同一个镜像。当前地址拉不动时，替换 x-aptv-image 的地址即可。
-# 备用镜像：ghcr.io/caoguozhou-cloud/aptvserver:1.13.0
-x-aptv-image: &aptv-image "crpi-407udjr05uywd17r.cn-hangzhou.personal.cr.aliyuncs.com/aptvman/aptvserver:1.13.0"
+# 备用镜像：ghcr.io/caoguozhou-cloud/aptvserver:1.15.5
+x-aptv-image: &aptv-image "crpi-407udjr05uywd17r.cn-hangzhou.personal.cr.aliyuncs.com/aptvman/aptvserver:1.15.5"
 x-aptv-media: &aptv-media "/vol1/1000/影视"
 x-aptv-data: &aptv-data "/vol1/1000/docker/aptvserver"
 x-aptv-port: &aptv-port "8098"
@@ -63,13 +63,14 @@ services:
     read_only: true
     # 给程序一小块内存里的临时空间（重启就清空），上面的只读设置才不影响运行。
     tmpfs:
-      - /tmp:size=64m,mode=1777
-    # 去掉容器的所有特权，再只加回两项。
+      - /tmp:size=128m,mode=1777
+    # 去掉容器的所有特权，再只加回启动降权所需的最小能力。
     cap_drop:
       - ALL
-    cap_add:            # 仅用于启动时切换到数据文件夹主人的身份（所以不需要你填 UID/GID），切换后不保留
+    cap_add:            # 仅用于启动时初始化 root 属主数据目录（如极空间新建文件夹）并切换到普通账号，切换后不保留
       - SETUID
       - SETGID
+      - CHOWN
     # 禁止容器内的程序再提升权限。
     security_opt:
       - no-new-privileges:true
@@ -85,7 +86,7 @@ services:
     # 健康检查：每 30 秒问一次服务是否正常。
     # Docker / Container Manager 里状态显示「健康」就表示可以用了；首次启动要等一会儿。
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8098/healthz', timeout=3).read()"]
+      test: ["CMD", "curl", "--noproxy", "*", "-fsS", "--max-time", "3", "-o", "/dev/null", "http://127.0.0.1:8098/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3
